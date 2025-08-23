@@ -4,30 +4,32 @@ import type React from "react"
 
 import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import {
   MessageCircle,
-  Users,
-  Settings,
   Send,
   Plus,
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
+  Users,
+  Settings,
+  LogOut,
   UserX,
+  Sun,
+  Moon,
   Menu,
   X,
-  Sun,
-  LogOut,
-  Moon,
+  Edit3,
+  Check,
+  Trash2,
+  Bot,
+  Sparkles,
+  Copy,
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 
@@ -58,6 +60,7 @@ interface Message {
   userId: string
   content: string
   timestamp: Date
+  edited?: boolean
 }
 
 interface PrivateMessage {
@@ -93,6 +96,11 @@ export default function ChatApp() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [theme, setTheme] = useState<"light" | "dark" | "blue" | "green">("light")
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>("default")
+
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
+  const [editingContent, setEditingContent] = useState("")
+  const [isAIChatActive, setIsAIChatActive] = useState(false)
+  const [aiMessages, setAiMessages] = useState<Message[]>([])
 
   // Load data from localStorage on mount
   useEffect(() => {
@@ -628,39 +636,195 @@ export default function ChatApp() {
     return () => clearInterval(interval)
   }, [currentUser, messages, privateMessages, chatGroups, allUsers])
 
+  const startEditingMessage = (message: Message) => {
+    setEditingMessageId(message.id)
+    setEditingContent(message.content)
+  }
+
+  const saveEditedMessage = () => {
+    if (!editingMessageId || !editingContent.trim()) return
+
+    const messages = JSON.parse(localStorage.getItem("realtime_chat_db_messages") || "[]")
+    const updatedMessages = messages.map((msg: Message) =>
+      msg.id === editingMessageId ? { ...msg, content: editingContent.trim(), edited: true } : msg,
+    )
+    localStorage.setItem("realtime_chat_db_messages", JSON.stringify(updatedMessages))
+    setMessages(updatedMessages)
+    setEditingMessageId(null)
+    setEditingContent("")
+  }
+
+  const deleteMessage = (messageId: string) => {
+    const messages = JSON.parse(localStorage.getItem("realtime_chat_db_messages") || "[]")
+    const updatedMessages = messages.filter((msg: Message) => msg.id !== messageId)
+    localStorage.setItem("realtime_chat_db_messages", JSON.stringify(updatedMessages))
+    setMessages(updatedMessages)
+  }
+
+  const sendAIMessage = async () => {
+    if (!newMessage.trim()) return
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      groupId: "ai-chat",
+      userId: currentUser!.id,
+      content: newMessage.trim(),
+      timestamp: new Date(),
+    }
+
+    const updatedAiMessages = [...aiMessages, userMessage]
+    setAiMessages(updatedAiMessages)
+    setNewMessage("")
+
+    // Simulate AI response
+    setTimeout(() => {
+      const aiResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        groupId: "ai-chat",
+        userId: "ai-assistant",
+        content: generateAIResponse(userMessage.content),
+        timestamp: new Date(),
+      }
+      setAiMessages((prev) => [...prev, aiResponse])
+    }, 1000)
+  }
+
+  const generateAIResponse = (userInput: string): string => {
+    const responses = [
+      "That's an interesting point! Let me help you with that.",
+      "I understand what you're asking. Here's my perspective...",
+      "Great question! Based on what you've shared, I'd suggest...",
+      "I'm here to help! Let me break this down for you.",
+      "That's a thoughtful message. Here's what I think...",
+      "Thanks for sharing that with me. My response would be...",
+    ]
+    return responses[Math.floor(Math.random() * responses.length)]
+  }
+
+  const login = () => {
+    if (!username.trim() || !password.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter both username and password",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const users = JSON.parse(localStorage.getItem("realtime_chat_db_users") || "[]")
+
+    const user = users.find((u: User) => u.username === username.trim() && u.password === password)
+    if (user) {
+      setCurrentUser(user)
+      setIsLoggedIn(true)
+      setAllUsers(users)
+      saveToStorage("session", { userId: user.id, loginTime: new Date() })
+      toast({
+        title: "Welcome back!",
+        description: `Successfully logged in as ${user.displayName}`,
+      })
+    } else {
+      toast({
+        title: "Login Failed",
+        description: "Invalid username or password",
+        variant: "destructive",
+      })
+    }
+
+    setUsername("")
+    setPassword("")
+    setDisplayName("")
+  }
+
+  const register = () => {
+    if (!username.trim() || !password.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter both username and password",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const users = JSON.parse(localStorage.getItem("realtime_chat_db_users") || "[]")
+
+    const existingUser = users.find((u: User) => u.username === username.trim())
+    if (existingUser) {
+      toast({
+        title: "Username Taken",
+        description: "This username is already registered. Please choose another.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const newUser: User = {
+      id: Date.now().toString(),
+      username: username.trim(),
+      displayName: displayName.trim() || username.trim(),
+      password: password,
+      bio: "",
+      blockedUsers: [],
+      createdAt: new Date(),
+    }
+
+    const updatedUsers = [...users, newUser]
+    saveToStorage("users", updatedUsers)
+    setCurrentUser(newUser)
+    setAllUsers(updatedUsers)
+    setIsLoggedIn(true)
+    saveToStorage("session", { userId: newUser.id, loginTime: new Date() })
+
+    toast({
+      title: "Registration Successful!",
+      description: `Welcome to ChatGroups, ${newUser.displayName}!`,
+    })
+
+    setUsername("")
+    setPassword("")
+    setDisplayName("")
+  }
+
+  const users = JSON.parse(localStorage.getItem("realtime_chat_db_users") || "[]")
+  const otherUsers = users.filter(
+    (user: User) => user.id !== currentUser?.id && !currentUser?.blockedUsers?.includes(user.id),
+  )
+  const blockedUsers = currentUser?.blockedUsers || []
+  const filteredMessages = activeGroup ? messages.filter((m) => m.groupId === activeGroup) : []
+
   // Authentication screen
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-muted to-card flex items-center justify-center p-4 sm:p-6">
-        <Card className="w-full max-w-md mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm animate-fade-in">
-          <CardHeader className="text-center space-y-4">
-            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg">
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted to-card flex items-center justify-center p-3 sm:p-4 md:p-6">
+        <Card className="w-full max-w-sm sm:max-w-md mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm animate-fade-in">
+          <CardHeader className="text-center space-y-3 sm:space-y-4 p-4 sm:p-6">
+            <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg">
               <div className="relative">
-                <MessageCircle className="w-8 h-8 text-primary-foreground" />
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-pulse"></div>
+                <MessageCircle className="w-6 h-6 sm:w-8 sm:h-8 text-primary-foreground" />
+                <div className="absolute -top-1 -right-1 w-2 h-2 sm:w-3 sm:h-3 bg-accent rounded-full animate-pulse"></div>
               </div>
             </div>
             <div>
-              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 ChatConnect
               </CardTitle>
-              <CardDescription className="text-muted-foreground mt-2">
+              <CardDescription className="text-muted-foreground mt-2 text-sm sm:text-base">
                 Professional secure messaging platform
               </CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0">
             <Tabs value={authMode} onValueChange={(v) => setAuthMode(v as "login" | "register")}>
-              <TabsList className="grid w-full grid-cols-2 bg-muted/50">
-                <TabsTrigger value="login" className="font-medium">
+              <TabsList className="grid w-full grid-cols-2 bg-muted/50 h-9 sm:h-10">
+                <TabsTrigger value="login" className="font-medium text-xs sm:text-sm">
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger value="register" className="font-medium">
+                <TabsTrigger value="register" className="font-medium text-xs sm:text-sm">
                   Create Account
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="login" className="space-y-4 animate-slide-up">
+              <TabsContent value="login" className="space-y-3 sm:space-y-4 animate-slide-up">
                 <div className="space-y-2">
                   <Label htmlFor="username" className="text-sm">
                     Username
@@ -670,75 +834,52 @@ export default function ChatApp() {
                     placeholder="Enter your username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="text-base" // Prevents zoom on iOS
+                    className="h-10 sm:h-11"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-sm">
                     Password
                   </Label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      onKeyPress={(e) => e.key === "Enter" && handleAuth()}
-                      className="text-base pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </Button>
-                  </div>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-10 sm:h-11"
+                  />
                 </div>
-                <Button onClick={handleAuth} className="w-full">
-                  Login
+                <Button onClick={login} className="w-full font-medium h-10 sm:h-11">
+                  Sign In
                 </Button>
               </TabsContent>
 
-              <TabsContent value="register" className="space-y-4 animate-slide-up">
+              <TabsContent value="register" className="space-y-3 sm:space-y-4 animate-slide-up">
                 <div className="space-y-2">
-                  <Label htmlFor="new-username" className="text-sm">
+                  <Label htmlFor="reg-username" className="text-sm">
                     Username
                   </Label>
                   <Input
-                    id="new-username"
+                    id="reg-username"
                     placeholder="Choose a username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="text-base"
+                    className="h-10 sm:h-11"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="new-password" className="text-sm">
+                  <Label htmlFor="reg-password" className="text-sm">
                     Password
                   </Label>
-                  <div className="relative">
-                    <Input
-                      id="new-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Choose a password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="text-base pr-10"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </Button>
-                  </div>
+                  <Input
+                    id="reg-password"
+                    type="password"
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-10 sm:h-11"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="display-name" className="text-sm">
@@ -749,34 +890,14 @@ export default function ChatApp() {
                     placeholder="Your display name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="text-base"
+                    className="h-10 sm:h-11"
                   />
                 </div>
-                <Button onClick={handleAuth} className="w-full">
-                  Register
+                <Button onClick={register} className="w-full font-medium h-10 sm:h-11">
+                  Create Account
                 </Button>
               </TabsContent>
             </Tabs>
-
-            <Separator className="my-6" />
-
-            <div className="space-y-4">
-              <div className="text-center">
-                <p className="text-sm font-medium text-muted-foreground">Join with invite code</p>
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Enter 6-digit invite code"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  className="flex-1 text-base font-mono tracking-wider"
-                  maxLength={6}
-                />
-                <Button onClick={joinGroup} variant="secondary" className="shrink-0 font-medium">
-                  Join Group
-                </Button>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -928,7 +1049,7 @@ export default function ChatApp() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex relative">
+    <div className="min-h-screen bg-background flex relative overflow-hidden">
       {/* Mobile Sidebar Overlay */}
       {isMobileSidebarOpen && (
         <div
@@ -941,402 +1062,474 @@ export default function ChatApp() {
       <div
         className={`
         fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto
-        w-80 max-w-[85vw] sm:max-w-80 
+        w-72 sm:w-80 max-w-[85vw] sm:max-w-80 
         border-r border-sidebar-border bg-sidebar flex flex-col
         transform transition-transform duration-300 ease-in-out lg:transform-none
         ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         shadow-xl lg:shadow-none
       `}
       >
-        <div className="p-6 border-b border-sidebar-border bg-gradient-to-r from-sidebar to-sidebar/80">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-sidebar-primary to-sidebar-accent rounded-xl flex items-center justify-center shadow-md">
-                <MessageCircle className="w-5 h-5 text-sidebar-primary-foreground" />
+        <div className="p-4 sm:p-6 border-b border-sidebar-border bg-gradient-to-r from-sidebar to-sidebar/80">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-sidebar-primary to-sidebar-accent rounded-xl flex items-center justify-center shadow-md shrink-0">
+                <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-sidebar-primary-foreground" />
               </div>
-              <div>
-                <h1 className="text-lg font-bold bg-gradient-to-r from-sidebar-primary to-sidebar-accent bg-clip-text text-transparent">
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-bold bg-gradient-to-r from-sidebar-primary to-sidebar-accent bg-clip-text text-transparent truncate">
                   ChatConnect
                 </h1>
                 <p className="text-xs text-sidebar-foreground/70 font-medium">Professional Chat</p>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
-                className="w-9 h-9 p-0 hover:bg-sidebar-accent/20"
+                className="w-8 h-8 sm:w-9 sm:h-9 p-0 hover:bg-sidebar-accent/20"
                 title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
               >
                 {theme === "dark" ? (
-                  <Sun className="w-4 h-4 text-sidebar-foreground" />
+                  <Sun className="w-3 h-3 sm:w-4 sm:h-4 text-sidebar-foreground" />
                 ) : (
-                  <Moon className="w-4 h-4 text-sidebar-foreground" />
+                  <Moon className="w-3 h-3 sm:w-4 sm:h-4 text-sidebar-foreground" />
                 )}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowProfile(true)}
-                className="w-9 h-9 p-0 hover:bg-sidebar-accent/20"
+                className="w-8 h-8 sm:w-9 sm:h-9 p-0 hover:bg-sidebar-accent/20"
                 title="Profile Settings"
               >
-                <Settings className="w-4 h-4 text-sidebar-foreground" />
+                <Settings className="w-3 h-3 sm:w-4 sm:h-4 text-sidebar-foreground" />
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={logout}
-                className="w-9 h-9 p-0 hover:bg-destructive/20 hover:text-destructive"
+                className="w-8 h-8 sm:w-9 sm:h-9 p-0 hover:bg-destructive/20 hover:text-destructive"
                 title="Sign Out"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3 h-3 sm:w-4 sm:h-4" />
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                className="lg:hidden w-9 h-9 p-0 hover:bg-sidebar-accent/20"
+                className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 p-0 hover:bg-sidebar-accent/20"
                 onClick={() => setIsMobileSidebarOpen(false)}
               >
-                <X className="w-4 h-4 text-sidebar-foreground" />
+                <X className="w-3 h-3 sm:w-4 sm:h-4 text-sidebar-foreground" />
               </Button>
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Input
               placeholder="Enter invite code"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              className="flex-1 text-sm bg-background/50 border-sidebar-border font-mono tracking-wider"
-              onKeyPress={(e) => e.key === "Enter" && joinGroup()}
+              className="flex-1 h-9 sm:h-10 text-sm"
               maxLength={6}
             />
-            <Button
-              onClick={joinGroup}
-              size="sm"
-              className="shrink-0 bg-sidebar-primary hover:bg-sidebar-primary/90 text-sidebar-primary-foreground font-medium"
-            >
-              Join
+            <Button onClick={joinGroup} size="sm" className="font-medium h-9 sm:h-10 px-3 sm:px-4 whitespace-nowrap">
+              <Plus className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Join</span>
             </Button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full">
-            <div className="p-4 space-y-6">
-              <div>
-                <h3 className="text-sm font-bold text-sidebar-foreground/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
-                  <Users className="w-4 h-4" />
-                  Your Groups ({userGroups.length})
+        <div className="flex-1 overflow-y-auto">
+          <div className="p-3 sm:p-4">
+            <div className="mb-4 sm:mb-6">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h3 className="text-xs sm:text-sm font-semibold text-sidebar-foreground/80 uppercase tracking-wider">
+                  AI Assistant
                 </h3>
-                <div className="space-y-2">
-                  {userGroups.map((group) => (
-                    <div
-                      key={group.id}
-                      className={`p-3 rounded-xl cursor-pointer transition-all duration-200 ${
-                        activeGroup === group.id && !activePrivateChat
-                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
-                          : "hover:bg-sidebar-accent/50 text-sidebar-foreground"
-                      }`}
-                      onClick={() => {
-                        setActiveGroup(group.id)
-                        setActivePrivateChat(null)
-                        setIsMobileSidebarOpen(false)
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold truncate text-sm">{group.name}</p>
-                          <p
-                            className={`text-xs truncate ${
-                              activeGroup === group.id && !activePrivateChat
-                                ? "text-sidebar-primary-foreground/70"
-                                : "text-sidebar-foreground/60"
-                            }`}
-                          >
-                            {group.members.length} members • {group.inviteCode}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
+              <Button
+                variant={isAIChatActive ? "default" : "ghost"}
+                onClick={() => {
+                  setIsAIChatActive(true)
+                  setActiveGroup(null)
+                  setActivePrivateChat(null)
+                  setIsMobileSidebarOpen(false)
+                }}
+                className="w-full justify-start p-2 sm:p-3 h-auto font-medium group"
+              >
+                <div className="flex items-center gap-2 sm:gap-3 w-full min-w-0">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center shrink-0">
+                    <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <div className="font-semibold text-sm sm:text-base truncate flex items-center gap-2">
+                      AI Assistant
+                      <Sparkles className="w-3 h-3 text-purple-400" />
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">Chat with AI</div>
+                  </div>
+                </div>
+              </Button>
+            </div>
 
-              <Separator className="bg-sidebar-border" />
-
-              <div>
-                <h3 className="text-sm font-bold text-sidebar-foreground/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
-                  <MessageCircle className="w-4 h-4" />
-                  Direct Messages
+            <div className="mb-4 sm:mb-6">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h3 className="text-xs sm:text-sm font-semibold text-sidebar-foreground/80 uppercase tracking-wider">
+                  Groups ({userGroups.length})
                 </h3>
-                <div className="space-y-2">
-                  {availableUsers.map((user) => (
-                    <div
-                      key={user.id}
-                      className={`p-3 rounded-xl cursor-pointer transition-all duration-200 ${
-                        activePrivateChat === user.id
-                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
-                          : "hover:bg-sidebar-accent/50 text-sidebar-foreground"
-                      }`}
-                      onClick={() => {
-                        startPrivateChat(user.id)
-                        setIsMobileSidebarOpen(false)
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <Avatar className="w-8 h-8 shrink-0 ring-2 ring-sidebar-border">
-                            <AvatarImage src={user.avatar || "/placeholder.svg"} />
-                            <AvatarFallback className="text-xs font-semibold bg-sidebar-accent text-sidebar-accent-foreground">
-                              {user.displayName.charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold truncate text-sm">{user.displayName}</p>
-                            <p
-                              className={`text-xs truncate ${
-                                activePrivateChat === user.id
-                                  ? "text-sidebar-primary-foreground/70"
-                                  : "text-sidebar-foreground/60"
-                              }`}
-                            >
-                              @{user.username}
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 w-7 p-0 shrink-0 hover:bg-destructive/20 hover:text-destructive"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleBlockUser(user.id)
-                          }}
-                          title="Block user"
-                        >
-                          <UserX className="w-3 h-3" />
-                        </Button>
+                <Button onClick={createGroup} size="sm" variant="ghost" className="h-6 w-6 p-0">
+                  <Plus className="w-3 h-3" />
+                </Button>
+              </div>
+              <div className="space-y-1 sm:space-y-2">
+                {userGroups.map((group) => (
+                  <Button
+                    key={group.id}
+                    variant={activeGroup === group.id ? "default" : "ghost"}
+                    onClick={() => {
+                      setActiveGroup(group.id)
+                      setActivePrivateChat(null)
+                      setIsAIChatActive(false)
+                      setIsMobileSidebarOpen(false)
+                    }}
+                    className="w-full justify-start p-2 sm:p-3 h-auto font-medium group"
+                  >
+                    <div className="flex items-center gap-2 sm:gap-3 w-full min-w-0">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-sidebar-primary to-sidebar-accent rounded-full flex items-center justify-center shrink-0">
+                        <Users className="w-4 h-4 sm:w-5 sm:h-5 text-sidebar-primary-foreground" />
+                      </div>
+                      <div className="min-w-0 text-left">
+                        <div className="font-semibold text-sm sm:text-base truncate">{group.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">{group.members.length} members</div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  </Button>
+                ))}
               </div>
             </div>
-          </ScrollArea>
+
+            <div>
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <h3 className="text-xs sm:text-sm font-semibold text-sidebar-foreground/80 uppercase tracking-wider">
+                  Users ({otherUsers.length})
+                </h3>
+              </div>
+              <div className="space-y-1 sm:space-y-2">
+                {otherUsers.map((user) => (
+                  <Button
+                    key={user.id}
+                    variant={activePrivateChat === user.id ? "default" : "ghost"}
+                    onClick={() => {
+                      setActivePrivateChat(user.id)
+                      setActiveGroup(null)
+                      setIsAIChatActive(false)
+                      setIsMobileSidebarOpen(false)
+                    }}
+                    className="w-full justify-start p-2 sm:p-3 h-auto font-medium group"
+                  >
+                    <div className="flex items-center gap-2 sm:gap-3 w-full min-w-0">
+                      <Avatar className="w-8 h-8 sm:w-10 sm:h-10 shrink-0">
+                        <AvatarImage src={user.avatar || "/placeholder.svg"} />
+                        <AvatarFallback className="text-xs sm:text-sm font-semibold">
+                          {user.displayName.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 text-left">
+                        <div className="font-semibold text-sm sm:text-base truncate">{user.displayName}</div>
+                        <div className="text-xs text-muted-foreground truncate">@{user.username}</div>
+                      </div>
+                    </div>
+                    {blockedUsers.includes(user.id) && (
+                      <Badge variant="secondary" className="ml-auto shrink-0 text-xs">
+                        Blocked
+                      </Badge>
+                    )}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-background">
-        {activeGroupData || activePrivateChatUser ? (
+        {activeGroupData || activePrivateChatUser || isAIChatActive ? (
           <>
-            <div className="p-4 border-b border-border bg-card/50 backdrop-blur-sm">
+            <div className="p-3 sm:p-4 border-b border-border bg-card/50 backdrop-blur-sm">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="lg:hidden shrink-0"
+                    className="lg:hidden shrink-0 w-8 h-8 p-0"
                     onClick={() => setIsMobileSidebarOpen(true)}
                   >
                     <Menu className="w-4 h-4" />
                   </Button>
 
-                  {activePrivateChatUser ? (
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Avatar className="w-10 h-10 shrink-0 ring-2 ring-border">
+                  {isAIChatActive ? (
+                    <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center shrink-0">
+                        <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-base sm:text-lg font-bold truncate text-card-foreground flex items-center gap-2">
+                          AI Assistant
+                          <Sparkles className="w-4 h-4 text-purple-400" />
+                        </h2>
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                          Your personal AI chat companion
+                        </p>
+                      </div>
+                    </div>
+                  ) : activePrivateChatUser ? (
+                    <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+                      <Avatar className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 ring-2 ring-border">
                         <AvatarImage src={activePrivateChatUser.avatar || "/placeholder.svg"} />
-                        <AvatarFallback className="font-semibold bg-primary text-primary-foreground">
+                        <AvatarFallback className="font-semibold bg-primary text-primary-foreground text-xs sm:text-sm">
                           {activePrivateChatUser.displayName.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0">
-                        <h2 className="text-lg font-bold truncate text-card-foreground">
+                        <h2 className="text-base sm:text-lg font-bold truncate text-card-foreground">
                           {activePrivateChatUser.displayName}
                         </h2>
-                        <p className="text-sm text-muted-foreground truncate">@{activePrivateChatUser.username}</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                          @{activePrivateChatUser.username}
+                        </p>
                       </div>
                     </div>
                   ) : (
                     <div className="min-w-0">
-                      <h2 className="text-lg font-bold truncate text-card-foreground">{activeGroupData?.name}</h2>
-                      <p className="text-sm text-muted-foreground truncate">
+                      <h2 className="text-base sm:text-lg font-bold truncate text-card-foreground">
+                        {activeGroupData?.name}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
                         {activeGroupData?.members.length} members • Invite: {activeGroupData?.inviteCode}
                       </p>
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2 shrink-0">
-                  {activePrivateChatUser ? (
+                <div className="flex gap-1 sm:gap-2 shrink-0">
+                  {activePrivateChatUser && !isAIChatActive && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => toggleBlockUser(activePrivateChatUser.id)}
-                      className="font-medium"
+                      className="font-medium h-8 sm:h-9 px-2 sm:px-3"
                     >
-                      <UserX className="w-4 h-4 sm:mr-2" />
-                      <span className="hidden sm:inline">Block User</span>
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => copyInviteCode(activeGroupData!.inviteCode)}
-                      className="font-medium"
-                    >
-                      {copiedCode === activeGroupData?.inviteCode ? (
-                        <Check className="w-4 h-4" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                      <span className="hidden sm:inline sm:ml-2">Share Invite</span>
+                      <UserX className="w-3 h-3 sm:w-4 sm:h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">
+                        {blockedUsers.includes(activePrivateChatUser.id) ? "Unblock" : "Block"}
+                      </span>
                     </Button>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Messages */}
-            <ScrollArea className="flex-1 p-4">
-              <div className="space-y-4">
-                {(activePrivateChatUser ? privateChatMessages : groupMessages).length === 0 ? (
-                  <div className="text-center text-muted-foreground py-12">
-                    <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
-                      <MessageCircle className="w-8 h-8 opacity-50" />
-                    </div>
-                    <h3 className="text-lg font-semibold mb-2">No messages yet</h3>
-                    <p className="text-sm">Start the conversation by sending a message below.</p>
-                  </div>
-                ) : (
-                  (activePrivateChatUser ? privateChatMessages : groupMessages).map((message) => {
-                    const isPrivateMessage = "senderId" in message
-                    const messageUserId = isPrivateMessage ? message.senderId : message.userId
-                    const messageUser = allUsers.find((u) => u.id === messageUserId)
-                    const isCurrentUser = messageUserId === currentUser.id
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4">
+              {(isAIChatActive ? aiMessages : filteredMessages).map((message) => {
+                const sender =
+                  message.userId === "ai-assistant"
+                    ? { displayName: "AI Assistant", avatar: null, id: "ai-assistant" }
+                    : users.find((u) => u.id === message.userId)
+                const isOwn = message.userId === currentUser?.id
+                const isEditing = editingMessageId === message.id
 
-                    return (
-                      <div
-                        key={message.id}
-                        className={`flex gap-3 animate-slide-up ${isCurrentUser ? "flex-row-reverse" : ""}`}
-                      >
-                        <Avatar className="w-8 h-8 shrink-0 ring-2 ring-border">
-                          {isCurrentUser ? (
-                            <>
-                              <AvatarImage src={currentUser.avatar || "/placeholder.svg"} />
-                              <AvatarFallback className="font-semibold bg-primary text-primary-foreground">
-                                {currentUser.displayName.charAt(0).toUpperCase()}
-                              </AvatarFallback>
-                            </>
-                          ) : (
-                            <>
-                              <AvatarImage src={messageUser?.avatar || "/placeholder.svg"} />
-                              <AvatarFallback className="font-semibold bg-secondary text-secondary-foreground">
-                                {messageUser?.displayName.charAt(0).toUpperCase() || "U"}
-                              </AvatarFallback>
-                            </>
-                          )}
-                        </Avatar>
-                        <div className={`flex-1 min-w-0 ${isCurrentUser ? "text-right" : ""}`}>
-                          <div className={`flex items-center gap-2 mb-1 ${isCurrentUser ? "flex-row-reverse" : ""}`}>
-                            <span className="font-semibold text-sm text-card-foreground">
-                              {isCurrentUser ? "You" : messageUser?.displayName || `User ${messageUserId.slice(-4)}`}
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(message.timestamp).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </div>
-                          <div
-                            className={`inline-block max-w-[80%] p-3 rounded-2xl ${
-                              isCurrentUser
-                                ? "bg-primary text-primary-foreground ml-auto"
-                                : "bg-card border border-border text-card-foreground"
-                            }`}
-                          >
-                            <p className="text-sm break-words">{message.content}</p>
+                return (
+                  <div key={message.id} className={`flex gap-2 sm:gap-3 group ${isOwn ? "flex-row-reverse" : ""}`}>
+                    <Avatar className="w-8 h-8 sm:w-10 sm:h-10 shrink-0">
+                      {message.userId === "ai-assistant" ? (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                          <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                        </div>
+                      ) : (
+                        <>
+                          <AvatarImage src={sender?.avatar || "/placeholder.svg"} />
+                          <AvatarFallback className="text-xs sm:text-sm font-semibold">
+                            {sender?.displayName?.charAt(0).toUpperCase() || "?"}
+                          </AvatarFallback>
+                        </>
+                      )}
+                    </Avatar>
+                    <div className={`flex-1 min-w-0 ${isOwn ? "text-right" : ""}`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs sm:text-sm font-semibold text-card-foreground">
+                          {sender?.displayName || "Unknown User"}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(message.timestamp).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                        {message.edited && <span className="text-xs text-muted-foreground italic">(edited)</span>}
+                      </div>
+
+                      {isEditing ? (
+                        <div className="space-y-2">
+                          <Textarea
+                            value={editingContent}
+                            onChange={(e) => setEditingContent(e.target.value)}
+                            className="min-h-[60px] text-sm resize-none"
+                            autoFocus
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={saveEditedMessage} className="h-7 px-2 text-xs">
+                              <Check className="w-3 h-3 mr-1" />
+                              Save
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setEditingMessageId(null)
+                                setEditingContent("")
+                              }}
+                              className="h-7 px-2 text-xs"
+                            >
+                              Cancel
+                            </Button>
                           </div>
                         </div>
+                      ) : (
+                        <div
+                          className={`
+                          inline-block max-w-full sm:max-w-md lg:max-w-lg xl:max-w-xl 
+                          p-2 sm:p-3 rounded-2xl text-sm sm:text-base leading-relaxed
+                          ${
+                            isOwn
+                              ? "bg-primary text-primary-foreground ml-auto"
+                              : message.userId === "ai-assistant"
+                                ? "bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/30 dark:to-pink-900/30 text-foreground border border-purple-200 dark:border-purple-700"
+                                : "bg-muted text-muted-foreground"
+                          }
+                          break-words
+                        `}
+                        >
+                          {message.content}
+
+                          {isOwn && !isAIChatActive && (
+                            <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 mt-2 flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => startEditingMessage(message)}
+                                className="h-6 w-6 p-0 hover:bg-primary-foreground/20"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => deleteMessage(message.id)}
+                                className="h-6 w-6 p-0 hover:bg-destructive/20 hover:text-destructive"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Enhanced Message Input */}
+            <div className="p-3 sm:p-4 border-t border-border bg-card/30 backdrop-blur-sm">
+              <div className="relative bg-gradient-to-r from-background/80 via-muted/50 to-background/80 backdrop-blur-md rounded-2xl border border-border/50 shadow-lg">
+                <div className="p-3 sm:p-4">
+                  <div className="flex gap-2 sm:gap-3 items-end">
+                    <div className="flex-1 relative">
+                      <Textarea
+                        placeholder={isAIChatActive ? "Ask AI anything..." : "Type your message..."}
+                        value={newMessage}
+                        onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault()
+                            isAIChatActive ? sendAIMessage() : sendMessage()
+                          }
+                        }}
+                        className="min-h-[44px] max-h-32 resize-none border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base leading-relaxed placeholder:text-muted-foreground/60 pr-12"
+                        style={{ paddingRight: "3rem" }}
+                      />
+
+                      <div className="absolute bottom-2 right-2 text-xs text-muted-foreground/50 font-medium">
+                        {newMessage.length}/500
                       </div>
-                    )
-                  })
-                )}
-              </div>
-            </ScrollArea>
+                    </div>
 
-            <div className="p-6 border-t border-border/20 bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-md">
-              <div className="flex gap-4 items-end">
-                <div className="flex-1 relative group">
-                  <Input
-                    placeholder={
-                      activePrivateChatUser ? `Message ${activePrivateChatUser.displayName}...` : "Type your message..."
-                    }
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
-                    className="text-base py-3 px-4 bg-background/90 border-2 border-border/30 rounded-xl 
-                             focus:border-primary/50 focus:ring-4 focus:ring-primary/10 
-                             transition-all duration-300 ease-out
-                             hover:border-border/50 hover:bg-background/95
-                             placeholder:text-muted-foreground/60
-                             shadow-sm hover:shadow-md focus:shadow-lg"
-                    style={{
-                      minHeight: "48px",
-                      resize: "none",
-                    }}
-                  />
-                  <div
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/5 to-accent/5 
-                                opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none"
-                  />
+                    <div className="flex flex-col items-center gap-1 shrink-0">
+                      <Button
+                        onClick={isAIChatActive ? sendAIMessage : sendMessage}
+                        disabled={!newMessage.trim()}
+                        size="sm"
+                        className="relative group h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-gradient-to-br from-primary via-primary to-secondary hover:from-primary/90 hover:via-primary/90 hover:to-secondary/90 shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden"
+                      >
+                        <div
+                          className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent 
+                                        opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                        />
+
+                        <Send
+                          className="w-4 h-4 sm:w-5 sm:h-5 relative z-10 transition-all duration-300 
+                                     group-hover:translate-x-0.5 group-hover:-translate-y-0.5
+                                     group-active:translate-x-0 group-active:translate-y-0"
+                        />
+                      </Button>
+
+                      <span className="text-xs text-muted-foreground/50 font-medium">Send</span>
+                    </div>
+                  </div>
                 </div>
-
-                <Button
-                  onClick={sendMessage}
-                  disabled={!newMessage.trim()}
-                  size="lg"
-                  className="shrink-0 px-6 py-3 h-12 font-semibold rounded-xl
-                           bg-gradient-to-r from-primary to-primary/90 
-                           hover:from-primary/90 hover:to-primary/80
-                           disabled:from-muted disabled:to-muted
-                           shadow-md hover:shadow-lg active:shadow-sm
-                           transition-all duration-200 ease-out
-                           transform hover:scale-105 active:scale-95
-                           disabled:transform-none disabled:cursor-not-allowed"
-                >
-                  <Send className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </Button>
-              </div>
-
-              <div className="mt-2 text-xs text-muted-foreground/50 text-center">
-                Press Enter to send • Shift + Enter for new line
               </div>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center p-6">
+          <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
             <div className="text-center max-w-md mx-auto">
               <div className="lg:hidden mb-6">
-                <Button variant="outline" onClick={() => setIsMobileSidebarOpen(true)} className="w-full font-medium">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsMobileSidebarOpen(true)}
+                  className="w-full font-medium h-10 sm:h-11"
+                >
                   <Menu className="w-4 h-4 mr-2" />
                   Open Menu
                 </Button>
               </div>
-              <div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full flex items-center justify-center">
-                <MessageCircle className="w-10 h-10 text-primary" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 sm:mb-6 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full flex items-center justify-center">
+                <MessageCircle className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
               </div>
-              <h3 className="text-xl font-bold mb-3 text-card-foreground">Welcome to ChatConnect</h3>
-              <p className="text-muted-foreground mb-6 leading-relaxed">
-                Select a group or start a private conversation to begin messaging with your team.
+              <h3 className="text-lg sm:text-xl font-bold mb-2 sm:mb-3 text-card-foreground">Welcome to ChatConnect</h3>
+              <p className="text-muted-foreground mb-4 sm:mb-6 leading-relaxed text-sm sm:text-base">
+                Select a group, start a private conversation, or chat with AI to begin messaging.
               </p>
-              <Button onClick={createGroup} className="font-medium bg-primary hover:bg-primary/90">
-                <Plus className="w-4 h-4 mr-2" />
-                Create New Group
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center">
+                <Button onClick={createGroup} className="font-medium bg-primary hover:bg-primary/90 h-10 sm:h-11">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create New Group
+                </Button>
+                <Button
+                  onClick={() => {
+                    setIsAIChatActive(true)
+                    setActiveGroup(null)
+                    setActivePrivateChat(null)
+                  }}
+                  variant="outline"
+                  className="font-medium h-10 sm:h-11"
+                >
+                  <Bot className="w-4 h-4 mr-2" />
+                  Chat with AI
+                </Button>
+              </div>
             </div>
           </div>
         )}
