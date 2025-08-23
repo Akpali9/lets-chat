@@ -26,8 +26,6 @@ import {
   Menu,
   X,
   Sun,
-  Waves,
-  Leaf,
   LogOut,
   Moon,
 } from "lucide-react"
@@ -630,33 +628,39 @@ export default function ChatApp() {
     return () => clearInterval(interval)
   }, [currentUser, messages, privateMessages, chatGroups, allUsers])
 
-  if (!currentUser || !isLoggedIn) {
+  // Authentication screen
+  if (!currentUser) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 theme-blue:from-blue-50 theme-blue:to-blue-200 theme-green:from-green-50 theme-green:to-emerald-100 flex items-center justify-center p-4 sm:p-6">
-        <Card className="w-full max-w-md mx-auto">
-          <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 theme-blue:from-blue-500 theme-blue:to-blue-700 theme-green:from-green-500 theme-green:to-emerald-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
+      <div className="min-h-screen bg-gradient-to-br from-background via-muted to-card flex items-center justify-center p-4 sm:p-6">
+        <Card className="w-full max-w-md mx-auto shadow-xl border-0 bg-card/80 backdrop-blur-sm animate-fade-in">
+          <CardHeader className="text-center space-y-4">
+            <div className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg">
               <div className="relative">
-                <MessageCircle className="w-8 h-8 text-white" />
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full"></div>
+                <MessageCircle className="w-8 h-8 text-primary-foreground" />
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-pulse"></div>
               </div>
             </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 theme-blue:from-blue-600 theme-blue:to-blue-800 theme-green:from-green-600 theme-green:to-emerald-700 bg-clip-text text-transparent">
-              let's Connect
-            </CardTitle>
-            <CardDescription className="text-sm sm:text-base">Connect with others in secure chat</CardDescription>
+            <div>
+              <CardTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                ChatConnect
+              </CardTitle>
+              <CardDescription className="text-muted-foreground mt-2">
+                Professional secure messaging platform
+              </CardDescription>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             <Tabs value={authMode} onValueChange={(v) => setAuthMode(v as "login" | "register")}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login" className="text-sm">
-                  Login
+              <TabsList className="grid w-full grid-cols-2 bg-muted/50">
+                <TabsTrigger value="login" className="font-medium">
+                  Sign In
                 </TabsTrigger>
-                <TabsTrigger value="register" className="text-sm">
-                  Register
+                <TabsTrigger value="register" className="font-medium">
+                  Create Account
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="login" className="space-y-4">
+
+              <TabsContent value="login" className="space-y-4 animate-slide-up">
                 <div className="space-y-2">
                   <Label htmlFor="username" className="text-sm">
                     Username
@@ -698,7 +702,8 @@ export default function ChatApp() {
                   Login
                 </Button>
               </TabsContent>
-              <TabsContent value="register" className="space-y-4">
+
+              <TabsContent value="register" className="space-y-4 animate-slide-up">
                 <div className="space-y-2">
                   <Label htmlFor="new-username" className="text-sm">
                     Username
@@ -756,16 +761,19 @@ export default function ChatApp() {
             <Separator className="my-6" />
 
             <div className="space-y-4">
-              <div className="text-center text-sm text-muted-foreground">Have an invite code?</div>
+              <div className="text-center">
+                <p className="text-sm font-medium text-muted-foreground">Join with invite code</p>
+              </div>
               <div className="flex gap-2">
                 <Input
-                  placeholder="Enter invite code"
+                  placeholder="Enter 6-digit invite code"
                   value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  className="flex-1 text-base"
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  className="flex-1 text-base font-mono tracking-wider"
+                  maxLength={6}
                 />
-                <Button onClick={joinGroup} variant="outline" className="shrink-0 bg-transparent">
-                  Join
+                <Button onClick={joinGroup} variant="secondary" className="shrink-0 font-medium">
+                  Join Group
                 </Button>
               </div>
             </div>
@@ -779,29 +787,27 @@ export default function ChatApp() {
     return (
       <div className="min-h-screen bg-background p-4 sm:p-6">
         <div className="max-w-2xl mx-auto">
-          <Card>
-            <CardHeader>
+          <Card className="shadow-lg border-0 bg-card animate-fade-in">
+            <CardHeader className="border-b border-border/50">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg sm:text-xl">Profile Settings</CardTitle>
-                <div className="flex items-center gap-2">
+                <CardTitle className="text-xl font-bold text-card-foreground">Profile Settings</CardTitle>
+                <div className="flex items-center gap-3">
                   <select
                     value={theme}
-                    onChange={(e) => changeTheme(e.target.value as "light" | "dark" | "blue" | "green")}
-                    className="px-3 py-1 text-sm border rounded-md bg-background"
+                    onChange={(e) => changeTheme(e.target.value as "light" | "dark")}
+                    className="px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground font-medium focus:ring-2 focus:ring-ring focus:border-transparent"
                   >
-                    <option value="light">Light</option>
-                    <option value="dark">Dark</option>
-                    <option value="blue">Ocean Blue</option>
-                    <option value="green">Forest Green</option>
+                    <option value="light">Light Theme</option>
+                    <option value="dark">Dark Theme</option>
                   </select>
-                  <Button variant="outline" onClick={() => setShowProfile(false)} size="sm">
+                  <Button variant="outline" onClick={() => setShowProfile(false)} size="sm" className="font-medium">
                     <span className="hidden sm:inline">Back to Chat</span>
                     <span className="sm:hidden">Back</span>
                   </Button>
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-8 pt-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-4 sm:space-y-0 sm:space-x-4">
                 <div className="relative mx-auto sm:mx-0">
                   <Avatar className="w-20 h-20">
@@ -925,7 +931,10 @@ export default function ChatApp() {
     <div className="min-h-screen bg-background flex relative">
       {/* Mobile Sidebar Overlay */}
       {isMobileSidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setIsMobileSidebarOpen(false)} />
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden animate-fade-in"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
       )}
 
       {/* Sidebar */}
@@ -933,88 +942,103 @@ export default function ChatApp() {
         className={`
         fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto
         w-80 max-w-[85vw] sm:max-w-80 
-        border-r bg-card flex flex-col
-        transform transition-transform duration-200 ease-in-out lg:transform-none
+        border-r border-sidebar-border bg-sidebar flex flex-col
+        transform transition-transform duration-300 ease-in-out lg:transform-none
         ${isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+        shadow-xl lg:shadow-none
       `}
       >
-        <div className="p-4 border-b">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 theme-blue:from-blue-500 theme-blue:to-blue-700 theme-green:from-green-500 theme-green:to-emerald-600 rounded-lg flex items-center justify-center">
-                <MessageCircle className="w-4 h-4 text-white" />
+        <div className="p-6 border-b border-sidebar-border bg-gradient-to-r from-sidebar to-sidebar/80">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-sidebar-primary to-sidebar-accent rounded-xl flex items-center justify-center shadow-md">
+                <MessageCircle className="w-5 h-5 text-sidebar-primary-foreground" />
               </div>
-              <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 theme-blue:from-blue-600 theme-blue:to-blue-800 theme-green:from-green-600 theme-green:to-emerald-700 bg-clip-text text-transparent">
-                Let's Connect
-              </h1>
+              <div>
+                <h1 className="text-lg font-bold bg-gradient-to-r from-sidebar-primary to-sidebar-accent bg-clip-text text-transparent">
+                  ChatConnect
+                </h1>
+                <p className="text-xs text-sidebar-foreground/70 font-medium">Professional Chat</p>
+              </div>
             </div>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  const themes: ("light" | "dark" | "blue" | "green")[] = ["light", "dark", "blue", "green"]
-                  const currentIndex = themes.indexOf(theme)
-                  const nextTheme = themes[(currentIndex + 1) % themes.length]
-                  changeTheme(nextTheme)
-                }}
-                className="w-8 h-8 p-0"
+                onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
+                className="w-9 h-9 p-0 hover:bg-sidebar-accent/20"
+                title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
               >
                 {theme === "dark" ? (
-                  <Sun className="w-4 h-4" />
-                ) : theme === "blue" ? (
-                  <Waves className="w-4 h-4" />
-                ) : theme === "green" ? (
-                  <Leaf className="w-4 h-4" />
+                  <Sun className="w-4 h-4 text-sidebar-foreground" />
                 ) : (
-                  <Moon className="w-4 h-4" />
+                  <Moon className="w-4 h-4 text-sidebar-foreground" />
                 )}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setShowProfile(true)} className="w-8 h-8 p-0">
-                <Settings className="w-4 h-4" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowProfile(true)}
+                className="w-9 h-9 p-0 hover:bg-sidebar-accent/20"
+                title="Profile Settings"
+              >
+                <Settings className="w-4 h-4 text-sidebar-foreground" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={logout} className="w-8 h-8 p-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={logout}
+                className="w-9 h-9 p-0 hover:bg-destructive/20 hover:text-destructive"
+                title="Sign Out"
+              >
                 <LogOut className="w-4 h-4" />
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                className="lg:hidden w-8 h-8 p-0"
+                className="lg:hidden w-9 h-9 p-0 hover:bg-sidebar-accent/20"
                 onClick={() => setIsMobileSidebarOpen(false)}
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-sidebar-foreground" />
               </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-hidden">
-            <div className="p-4">
-              <div className="flex gap-2 mb-4">
-                <Input
-                  placeholder="Enter invite code"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  className="flex-1 text-base"
-                  onKeyPress={(e) => e.key === "Enter" && joinGroup()}
-                />
-                <Button onClick={joinGroup} size="sm" className="shrink-0">
-                  Join
-                </Button>
-              </div>
-            </div>
-            <ScrollArea className="flex-1">
-              <div className="px-4 pb-4">
-                <h3 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+
+          <div className="flex gap-2">
+            <Input
+              placeholder="Enter invite code"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              className="flex-1 text-sm bg-background/50 border-sidebar-border font-mono tracking-wider"
+              onKeyPress={(e) => e.key === "Enter" && joinGroup()}
+              maxLength={6}
+            />
+            <Button
+              onClick={joinGroup}
+              size="sm"
+              className="shrink-0 bg-sidebar-primary hover:bg-sidebar-primary/90 text-sidebar-primary-foreground font-medium"
+            >
+              Join
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-hidden">
+          <ScrollArea className="h-full">
+            <div className="p-4 space-y-6">
+              <div>
+                <h3 className="text-sm font-bold text-sidebar-foreground/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
                   <Users className="w-4 h-4" />
                   Your Groups ({userGroups.length})
                 </h3>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {userGroups.map((group) => (
                     <div
                       key={group.id}
-                      className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                      className={`p-3 rounded-xl cursor-pointer transition-all duration-200 ${
                         activeGroup === group.id && !activePrivateChat
-                          ? "bg-primary text-primary-foreground"
-                          : "hover:bg-accent"
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
+                          : "hover:bg-sidebar-accent/50 text-sidebar-foreground"
                       }`}
                       onClick={() => {
                         setActiveGroup(group.id)
@@ -1024,12 +1048,12 @@ export default function ChatApp() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate text-sm sm:text-base">{group.name}</p>
+                          <p className="font-semibold truncate text-sm">{group.name}</p>
                           <p
                             className={`text-xs truncate ${
                               activeGroup === group.id && !activePrivateChat
-                                ? "text-primary-foreground/70"
-                                : "text-muted-foreground"
+                                ? "text-sidebar-primary-foreground/70"
+                                : "text-sidebar-foreground/60"
                             }`}
                           >
                             {group.members.length} members • {group.inviteCode}
@@ -1039,18 +1063,23 @@ export default function ChatApp() {
                     </div>
                   ))}
                 </div>
+              </div>
 
-                <Separator className="my-4" />
-                <h3 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
+              <Separator className="bg-sidebar-border" />
+
+              <div>
+                <h3 className="text-sm font-bold text-sidebar-foreground/80 mb-3 flex items-center gap-2 uppercase tracking-wide">
                   <MessageCircle className="w-4 h-4" />
-                  Private Messages
+                  Direct Messages
                 </h3>
-                <div className="space-y-1">
+                <div className="space-y-2">
                   {availableUsers.map((user) => (
                     <div
                       key={user.id}
-                      className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                        activePrivateChat === user.id ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+                      className={`p-3 rounded-xl cursor-pointer transition-all duration-200 ${
+                        activePrivateChat === user.id
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
+                          : "hover:bg-sidebar-accent/50 text-sidebar-foreground"
                       }`}
                       onClick={() => {
                         startPrivateChat(user.id)
@@ -1058,18 +1087,20 @@ export default function ChatApp() {
                       }}
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <Avatar className="w-6 h-6 shrink-0">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <Avatar className="w-8 h-8 shrink-0 ring-2 ring-sidebar-border">
                             <AvatarImage src={user.avatar || "/placeholder.svg"} />
-                            <AvatarFallback className="text-xs">
+                            <AvatarFallback className="text-xs font-semibold bg-sidebar-accent text-sidebar-accent-foreground">
                               {user.displayName.charAt(0).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate text-sm">{user.displayName}</p>
+                            <p className="font-semibold truncate text-sm">{user.displayName}</p>
                             <p
                               className={`text-xs truncate ${
-                                activePrivateChat === user.id ? "text-primary-foreground/70" : "text-muted-foreground"
+                                activePrivateChat === user.id
+                                  ? "text-sidebar-primary-foreground/70"
+                                  : "text-sidebar-foreground/60"
                               }`}
                             >
                               @{user.username}
@@ -1079,11 +1110,12 @@ export default function ChatApp() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-6 w-6 p-0 shrink-0"
+                          className="h-7 w-7 p-0 shrink-0 hover:bg-destructive/20 hover:text-destructive"
                           onClick={(e) => {
                             e.stopPropagation()
                             toggleBlockUser(user.id)
                           }}
+                          title="Block user"
                         >
                           <UserX className="w-3 h-3" />
                         </Button>
@@ -1092,167 +1124,195 @@ export default function ChatApp() {
                   ))}
                 </div>
               </div>
-            </ScrollArea>
-          </div>
+            </div>
+          </ScrollArea>
         </div>
+      </div>
 
-        {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {activeGroupData || activePrivateChatUser ? (
-            <>
-              {/* Chat Header */}
-              <div className="p-3 sm:p-4 border-b bg-card">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="lg:hidden shrink-0"
-                      onClick={() => setIsMobileSidebarOpen(true)}
-                    >
-                      <Menu className="w-4 h-4" />
-                    </Button>
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col min-w-0 bg-background">
+        {activeGroupData || activePrivateChatUser ? (
+          <>
+            <div className="p-4 border-b border-border bg-card/50 backdrop-blur-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="lg:hidden shrink-0"
+                    onClick={() => setIsMobileSidebarOpen(true)}
+                  >
+                    <Menu className="w-4 h-4" />
+                  </Button>
 
-                    {activePrivateChatUser ? (
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <Avatar className="w-8 h-8 shrink-0">
-                          <AvatarImage src={activePrivateChatUser.avatar || "/placeholder.svg"} />
-                          <AvatarFallback>{activePrivateChatUser.displayName.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <h2 className="text-base sm:text-lg font-semibold truncate">
-                            {activePrivateChatUser.displayName}
-                          </h2>
-                          <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                            @{activePrivateChatUser.username}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
+                  {activePrivateChatUser ? (
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Avatar className="w-10 h-10 shrink-0 ring-2 ring-border">
+                        <AvatarImage src={activePrivateChatUser.avatar || "/placeholder.svg"} />
+                        <AvatarFallback className="font-semibold bg-primary text-primary-foreground">
+                          {activePrivateChatUser.displayName.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
                       <div className="min-w-0">
-                        <h2 className="text-base sm:text-lg font-semibold truncate">{activeGroupData?.name}</h2>
-                        <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                          {activeGroupData?.members.length} members • Invite code: {activeGroupData?.inviteCode}
-                        </p>
+                        <h2 className="text-lg font-bold truncate text-card-foreground">
+                          {activePrivateChatUser.displayName}
+                        </h2>
+                        <p className="text-sm text-muted-foreground truncate">@{activePrivateChatUser.username}</p>
                       </div>
-                    )}
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                    {activePrivateChatUser ? (
-                      <Button variant="outline" size="sm" onClick={() => toggleBlockUser(activePrivateChatUser.id)}>
-                        <UserX className="w-4 h-4 sm:mr-2" />
-                        <span className="hidden sm:inline">Block User</span>
-                      </Button>
-                    ) : (
-                      <Button variant="outline" size="sm" onClick={() => copyInviteCode(activeGroupData!.inviteCode)}>
-                        {copiedCode === activeGroupData?.inviteCode ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <Copy className="w-4 h-4" />
-                        )}
-                        <span className="hidden sm:inline sm:ml-2">Share</span>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Messages */}
-              <ScrollArea className="flex-1 p-3 sm:p-4">
-                <div className="space-y-3 sm:space-y-4">
-                  {(activePrivateChatUser ? privateChatMessages : groupMessages).length === 0 ? (
-                    <div className="text-center text-muted-foreground py-8">
-                      <MessageCircle className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-sm sm:text-base">No messages yet. Start the conversation!</p>
                     </div>
                   ) : (
-                    (activePrivateChatUser ? privateChatMessages : groupMessages).map((message) => {
-                      const isPrivateMessage = "senderId" in message
-                      const messageUserId = isPrivateMessage ? message.senderId : message.userId
-                      const messageUser = allUsers.find((u) => u.id === messageUserId)
-
-                      return (
-                        <div key={message.id} className="flex gap-2 sm:gap-3">
-                          <Avatar className="w-7 h-7 sm:w-8 sm:h-8 shrink-0">
-                            {messageUserId === currentUser.id ? (
-                              <>
-                                <AvatarImage src={currentUser.avatar || "/placeholder.svg"} />
-                                <AvatarFallback className="text-xs sm:text-sm">
-                                  {currentUser.displayName.charAt(0).toUpperCase()}
-                                </AvatarFallback>
-                              </>
-                            ) : (
-                              <>
-                                <AvatarImage src={messageUser?.avatar || "/placeholder.svg"} />
-                                <AvatarFallback className="text-xs sm:text-sm">
-                                  {messageUser?.displayName.charAt(0).toUpperCase() || "U"}
-                                </AvatarFallback>
-                              </>
-                            )}
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-medium text-xs sm:text-sm truncate">
-                                {messageUserId === currentUser.id
-                                  ? "You"
-                                  : messageUser?.displayName || `User ${messageUserId.slice(-4)}`}
-                              </span>
-                              <span className="text-xs text-muted-foreground shrink-0">
-                                {new Date(message.timestamp).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
-                            </div>
-                            <p className="text-sm sm:text-base break-words">{message.content}</p>
-                          </div>
-                        </div>
-                      )
-                    })
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-bold truncate text-card-foreground">{activeGroupData?.name}</h2>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {activeGroupData?.members.length} members • Invite: {activeGroupData?.inviteCode}
+                      </p>
+                    </div>
                   )}
                 </div>
-              </ScrollArea>
-
-              {/* Message Input */}
-              <div className="p-3 sm:p-4 border-t bg-card">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder={
-                      activePrivateChatUser ? `Message ${activePrivateChatUser.displayName}...` : "Type your message..."
-                    }
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                    className="flex-1 text-base" // Prevents zoom on iOS
-                  />
-                  <Button onClick={sendMessage} disabled={!newMessage.trim()} size="sm" className="shrink-0">
-                    <Send className="w-4 h-4" />
-                  </Button>
+                <div className="flex gap-2 shrink-0">
+                  {activePrivateChatUser ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleBlockUser(activePrivateChatUser.id)}
+                      className="font-medium"
+                    >
+                      <UserX className="w-4 h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">Block User</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyInviteCode(activeGroupData!.inviteCode)}
+                      className="font-medium"
+                    >
+                      {copiedCode === activeGroupData?.inviteCode ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                      <span className="hidden sm:inline sm:ml-2">Share Invite</span>
+                    </Button>
+                  )}
                 </div>
               </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center p-4">
-              <div className="text-center max-w-sm mx-auto">
-                <div className="lg:hidden mb-4">
-                  <Button variant="outline" onClick={() => setIsMobileSidebarOpen(true)} className="w-full">
-                    <Menu className="w-4 h-4 mr-2" />
-                    Open Menu
-                  </Button>
-                </div>
-                <MessageCircle className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-                <h3 className="text-base sm:text-lg font-semibold mb-2">Welcome to Let's Chat Groups</h3>
-                <p className="text-sm sm:text-base text-muted-foreground mb-4">
-                  Select a group or start a private chat to begin messaging
-                </p>
-                <Button onClick={createGroup} className="w-full sm:w-auto">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Group
+            </div>
+
+            {/* Messages */}
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
+                {(activePrivateChatUser ? privateChatMessages : groupMessages).length === 0 ? (
+                  <div className="text-center text-muted-foreground py-12">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
+                      <MessageCircle className="w-8 h-8 opacity-50" />
+                    </div>
+                    <h3 className="text-lg font-semibold mb-2">No messages yet</h3>
+                    <p className="text-sm">Start the conversation by sending a message below.</p>
+                  </div>
+                ) : (
+                  (activePrivateChatUser ? privateChatMessages : groupMessages).map((message) => {
+                    const isPrivateMessage = "senderId" in message
+                    const messageUserId = isPrivateMessage ? message.senderId : message.userId
+                    const messageUser = allUsers.find((u) => u.id === messageUserId)
+                    const isCurrentUser = messageUserId === currentUser.id
+
+                    return (
+                      <div
+                        key={message.id}
+                        className={`flex gap-3 animate-slide-up ${isCurrentUser ? "flex-row-reverse" : ""}`}
+                      >
+                        <Avatar className="w-8 h-8 shrink-0 ring-2 ring-border">
+                          {isCurrentUser ? (
+                            <>
+                              <AvatarImage src={currentUser.avatar || "/placeholder.svg"} />
+                              <AvatarFallback className="font-semibold bg-primary text-primary-foreground">
+                                {currentUser.displayName.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </>
+                          ) : (
+                            <>
+                              <AvatarImage src={messageUser?.avatar || "/placeholder.svg"} />
+                              <AvatarFallback className="font-semibold bg-secondary text-secondary-foreground">
+                                {messageUser?.displayName.charAt(0).toUpperCase() || "U"}
+                              </AvatarFallback>
+                            </>
+                          )}
+                        </Avatar>
+                        <div className={`flex-1 min-w-0 ${isCurrentUser ? "text-right" : ""}`}>
+                          <div className={`flex items-center gap-2 mb-1 ${isCurrentUser ? "flex-row-reverse" : ""}`}>
+                            <span className="font-semibold text-sm text-card-foreground">
+                              {isCurrentUser ? "You" : messageUser?.displayName || `User ${messageUserId.slice(-4)}`}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(message.timestamp).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                          <div
+                            className={`inline-block max-w-[80%] p-3 rounded-2xl ${
+                              isCurrentUser
+                                ? "bg-primary text-primary-foreground ml-auto"
+                                : "bg-card border border-border text-card-foreground"
+                            }`}
+                          >
+                            <p className="text-sm break-words">{message.content}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </ScrollArea>
+
+            <div className="p-4 border-t border-border bg-card/50 backdrop-blur-sm">
+              <div className="flex gap-3">
+                <Input
+                  placeholder={
+                    activePrivateChatUser ? `Message ${activePrivateChatUser.displayName}...` : "Type your message..."
+                  }
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+                  className="flex-1 text-base bg-background border-border focus:ring-2 focus:ring-ring"
+                />
+                <Button
+                  onClick={sendMessage}
+                  disabled={!newMessage.trim()}
+                  size="sm"
+                  className="shrink-0 px-4 font-medium bg-primary hover:bg-primary/90"
+                >
+                  <Send className="w-4 h-4" />
                 </Button>
               </div>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="text-center max-w-md mx-auto">
+              <div className="lg:hidden mb-6">
+                <Button variant="outline" onClick={() => setIsMobileSidebarOpen(true)} className="w-full font-medium">
+                  <Menu className="w-4 h-4 mr-2" />
+                  Open Menu
+                </Button>
+              </div>
+              <div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full flex items-center justify-center">
+                <MessageCircle className="w-10 h-10 text-primary" />
+              </div>
+              <h3 className="text-xl font-bold mb-3 text-card-foreground">Welcome to ChatConnect</h3>
+              <p className="text-muted-foreground mb-6 leading-relaxed">
+                Select a group or start a private conversation to begin messaging with your team.
+              </p>
+              <Button onClick={createGroup} className="font-medium bg-primary hover:bg-primary/90">
+                <Plus className="w-4 h-4 mr-2" />
+                Create New Group
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
