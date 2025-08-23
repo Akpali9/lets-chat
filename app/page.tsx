@@ -1268,25 +1268,52 @@ export default function ChatApp() {
               </div>
             </ScrollArea>
 
-            <div className="p-4 border-t border-border bg-card/50 backdrop-blur-sm">
-              <div className="flex gap-3">
-                <Input
-                  placeholder={
-                    activePrivateChatUser ? `Message ${activePrivateChatUser.displayName}...` : "Type your message..."
-                  }
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && sendMessage()}
-                  className="flex-1 text-base bg-background border-border focus:ring-2 focus:ring-ring"
-                />
+            <div className="p-6 border-t border-border/20 bg-gradient-to-r from-card/80 to-card/60 backdrop-blur-md">
+              <div className="flex gap-4 items-end">
+                <div className="flex-1 relative group">
+                  <Input
+                    placeholder={
+                      activePrivateChatUser ? `Message ${activePrivateChatUser.displayName}...` : "Type your message..."
+                    }
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
+                    className="text-base py-3 px-4 bg-background/90 border-2 border-border/30 rounded-xl 
+                             focus:border-primary/50 focus:ring-4 focus:ring-primary/10 
+                             transition-all duration-300 ease-out
+                             hover:border-border/50 hover:bg-background/95
+                             placeholder:text-muted-foreground/60
+                             shadow-sm hover:shadow-md focus:shadow-lg"
+                    style={{
+                      minHeight: "48px",
+                      resize: "none",
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/5 to-accent/5 
+                                opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none"
+                  />
+                </div>
+
                 <Button
                   onClick={sendMessage}
                   disabled={!newMessage.trim()}
-                  size="sm"
-                  className="shrink-0 px-4 font-medium bg-primary hover:bg-primary/90"
+                  size="lg"
+                  className="shrink-0 px-6 py-3 h-12 font-semibold rounded-xl
+                           bg-gradient-to-r from-primary to-primary/90 
+                           hover:from-primary/90 hover:to-primary/80
+                           disabled:from-muted disabled:to-muted
+                           shadow-md hover:shadow-lg active:shadow-sm
+                           transition-all duration-200 ease-out
+                           transform hover:scale-105 active:scale-95
+                           disabled:transform-none disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Button>
+              </div>
+
+              <div className="mt-2 text-xs text-muted-foreground/50 text-center">
+                Press Enter to send • Shift + Enter for new line
               </div>
             </div>
           </>
